@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic Tac Toe</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: radial-gradient(circle at top, #2a003f, #000020);
+      color: #fff;
+      text-align: center;
+    }
+    .container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      flex-direction: column;
+    }
+    .hidden { display: none; }
+    button {
+      background: #0ff;
+      border: none;
+      padding: 15px 30px;
+      font-size: 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      color: #000;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #00ffaa;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-template-rows: repeat(3, 100px);
+      gap: 5px;
+      margin-top: 20px;
+    }
+    .cell {
+      width: 100px;
+      height: 100px;
+      background: rgba(255,255,255,0.05);
+      border: 2px solid #0ff;
+      font-size: 60px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #0ff;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    .cell.taken { cursor: not-allowed; }
+    .winner-line {
+      position: absolute;
+      background: #0ff;
+      height: 5px;
+      transform-origin: left center;
+    }
+    #status {
+      margin-top: 15px;
+      font-size: 22px;
+      font-weight: bold;
+      color: #0ff;
+    }
+    @media (max-width: 500px) {
+      .board {
+        grid-template-columns: repeat(3, 80px);
+        grid-template-rows: repeat(3, 80px);
+      }
+      .cell {
+        width: 80px;
+        height: 80px;
+        font-size: 50px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Home Screen -->
+  <div id="home" class="container">
+    <h1>Tic Tac Toe</h1>
+    <button onclick="startGame()">Start Game</button>
+  </div>
+
+  <!-- Game Screen -->
+  <div id="game" class="container hidden">
+    <h2>Player (O) vs Computer (X)</h2>
+    <div style="position: relative;">
+      <div class="board" id="board"></div>
+      <div id="line" class="winner-line hidden"></div>
+    </div>
+    <div id="status"></div>
+    <button style="margin-top:20px;" onclick="resetGame()">Restart</button>
+  </div>
+
+  <script>
+    const homeScreen = document.getElementById("home");
+    const gameScreen = document.getElementById("game");
+    const boardElement = document.getElementById("board");
+    const statusElement = document.getElementById("status");
+    const lineElement = document.getElementById("line");
+
+    let board = ["", "", "", "", "", "", "", "", ""];
+    let currentPlayer = "O"; // Player starts
+    let gameOver = false;
+
+    function startGame() {
+      homeScreen.classList.add("hidden");
+      gameScreen.classList.remove("hidden");
+      renderBoard();
+    }
+
+    function renderBoard() {
+      boardElement.innerHTML = "";
+      board.forEach((cell, i) => {
+        const div = document.createElement("div");
+        div.classList.add("cell");
+        if (cell !== "") div.classList.add("taken");
+        div.textContent = cell;
+        div.onclick = () => makeMove(i);
+        boardElement.appendChild(div);
+      });
+    }
+
+    function makeMove(index) {
+      if (board[index] !== "" || gameOver) return;
+      board[index] = currentPlayer;
+      renderBoard();
+      if (checkWinner(currentPlayer)) {
+        statusElement.textContent = `Player (${currentPlayer}) Wins!`;
+        gameOver = true;
+        return;
+      }
+      if (board.every(cell => cell !== "")) {
+        statusElement.textContent = "It's a Draw!";
+        return;
+      }
+      // Switch to computer
+      currentPlayer = "X";
+      setTimeout(computerMove, 500);
+    }
+
+    function computerMove() {
+      if (gameOver) return;
+      let available = board.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+      let move = available[Math.floor(Math.random() * available.length)];
+      board[move] = "X";
+      renderBoard();
+      if (checkWinner("X")) {
+        statusElement.textContent = "Computer (X) Wins!";
+        gameOver = true;
+        return;
+      }
+      if (board.every(cell => cell !== "")) {
+        statusElement.textContent = "It's a Draw!";
+        return;
+      }
+      currentPlayer = "O";
+    }
+
+    function checkWinner(player) {
+      const wins = [
+        [0,1,2],[3,4,5],[6,7,8], // rows
+        [0,3,6],[1,4,7],[2,5,8], // cols
+        [0,4,8],[2,4,6]          // diags
+      ];
+      for (let combo of wins) {
+        if (combo.every(i => board[i] === player)) {
+          drawLine(combo);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function drawLine(combo) {
+      const positions = [
+        {x:0,y:0},{x:1,y:0},{x:2,y:0},
+        {x:0,y:1},{x:1,y:1},{x:2,y:1},
+        {x:0,y:2},{x:1,y:2},{x:2,y:2},
+      ];
+      let start = positions[combo[0]];
+      let end = positions[combo[2]];
+      let boardRect = boardElement.getBoundingClientRect();
+      let cellSize = boardRect.width / 3;
+      let x1 = start.x * cellSize + cellSize/2;
+      let y1 = start.y * cellSize + cellSize/2;
+      let x2 = end.x * cellSize + cellSize/2;
+      let y2 = end.y * cellSize + cellSize/2;
+      let length = Math.hypot(x2-x1, y2-y1);
+      let angle = Math.atan2(y2-y1, x2-x1) * 180 / Math.PI;
+
+      lineElement.style.width = length + "px";
+      lineElement.style.left = x1 + "px";
+      lineElement.style.top = y1 + "px";
+      lineElement.style.transform = `rotate(${angle}deg)`;
+      lineElement.classList.remove("hidden");
+    }
+
+    function resetGame() {
+      board = ["", "", "", "", "", "", "", "", ""];
+      currentPlayer = "O";
+      gameOver = false;
+      lineElement.classList.add("hidden");
+      statusElement.textContent = "";
+      renderBoard();
+    }
+  </script>
+</body>
+</html>
